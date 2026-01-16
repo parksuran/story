@@ -1,0 +1,37 @@
+@prefix ex:   <http://example.org/fable/> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+# 이야기
+ex:KongjwiPatjwi
+    rdf:type ex:Story ;
+    rdfs:label "콩쥐와 팥쥐"@ko ;
+    ex:hasCharacter ex:Kongjwi , ex:Patjwi , ex:Stepmother , ex:HelperAnimals , ex:Magistrate ;
+    ex:hasEvent ex:HardWorkEvent , ex:FestivalEvent , ex:LostShoeEvent ;
+    ex:hasMoral ex:GoodnessRewarded .
+
+# 등장인물
+ex:Kongjwi
+    rdf:type ex:Character ;
+    rdfs:label "콩쥐"@ko ;
+    ex:hasTrait "부지런하고 착한 아이"@ko .
+
+ex:Patjwi
+    rdf:type ex:Character ;
+    rdfs:label "팥쥐"@ko ;
+    ex:hasTrait "심술이 나고 남을 괴롭힘"@ko .
+
+ex:Stepmother
+    rdf:type ex:Character ;
+    rdfs:label "계모"@ko ;
+    ex:hasTrait "불공평하게 일을 시킴"@ko .
+
+ex:HelperAnimals
+    rdf:type ex:Character ;
+    rdfs:label "도와주는 동물 친구들"@ko ;
+    ex:hasTrait "어려운 일을 함께 도와줌"@ko .
+
+ex:Magistrate
+    rdf:type ex:Character ;
+    rdfs:label "원님"@ko ;
+    ex:hasTrait "정의롭게 판단함"

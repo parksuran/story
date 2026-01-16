@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>콩쥐 팥쥐 이야기 그래프</title>
+    <!-- 폰트 -->
+    <link href="https://fonts.googleapis.com/css2?family=Jua&family=Nanum+Gothic&display=swap" rel="stylesheet">
+    <!-- 그래프 라이브러리: vis.js -->
+    <script type="text/javascript" src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+    <style>
+        body {
+            font-family: 'Jua', sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f0f8ff;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            background-color: #FFB7B2;
+            padding: 15px;
+            text-align: center;
+            color: white;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            flex-shrink: 0;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 2.5rem;
+        }
+
+        /* 메인 컨테이너 */
+        #container {
+            display: flex;
+            flex: 1;
+            padding: 20px;
+            gap: 20px;
+            overflow: hidden;
+            /* 스크롤 방지 */
+        }
+
+        /* 왼쪽: 그래프 영역 */
+        #graph-box {
+            flex: 2;
+            /* 2:1 비율 */
+            background: white;
+            border-radius: 20px;
+            border: 3px solid #FF9AA2;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .box-title {
+            background: #FF9AA2;
+            color: white;
+            padding: 10px 20px;
+            border-top-left-radius: 15px;
+            border-top-right-radius: 15px;
+            font-size: 1.2rem;
+        }
+
+        #mynetwork {
+            flex: 1;
+            width: 100%;
+            /* 중요: 높이 명시적으로 확보 */
+            min-height: 400px;
+            background-color: #ffffff;
+        }
+
+        /* 오른쪽: 채팅 영역 */
+        #chat-box {
+            flex: 1;
+            background: white;
+            border-radius: 20px;
+            border: 3px solid #B5EAD7;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .box-title.chat {
+            background: #B5EAD7;
+            color: #555;
+        }
+
+        #messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            background: #FAFAFA;
+        }
+
+        .bubble {
+            padding: 10px 15px;
+            border-radius: 15px;
+            font-family: 'Nanum Gothic', sans-serif;
+            max-width: 85%;
+            font-size: 1rem;
+            line-height: 1.4;
+        }
+
+        .bot {
+            background: #E0F2F1;
+            align-self: flex-start;
+            border: 1px solid #B2DFDB;
+        }
+
+        .user {
+            background: #FFEBEE;
+            align-self: flex-end;
+            border: 1px solid #FFCDD2;
+            text-align: right;
+        }
+
+        #input-area {
+            padding: 15px;
+            background: white;
+            border-top: 2px solid #eee;
+            display: flex;
+            gap: 10px;
+        }
+
+        input {
+            flex: 1;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 20px;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: #B5EAD7;
+        }
+
+        button {
+            background: #B5EAD7;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-family: 'Jua';
+            font-size: 1.1rem;
+        }
+
+        /* 로딩 메시지 */
+        #loading-msg {
+            position: absolute;
+            top: 50%;
+            width: 100%;
+            text-align: center;
+            color: #888;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1>📖 콩쥐 팥쥐 이야기 그래프</h1>
+    </header>
+
+    <div id="container">
+        <!-- 그래프 영역 -->
+        <div id="graph-box">
+            <div class="box-title">이야기 인물 관계도 (그래프)</div>
+            <div id="loading-msg">그래프를 그리는 중이에요...<br>(화면이 안 나오면 인터넷 연결을 확인해주세요)</div>
+            <div id="mynetwork"></div>
+        </div>
+
+        <!-- 채팅 영역 -->
+        <div id="chat-box">
+            <div class="box-title chat">🤖 이야기 척척박사</div>
+            <div id="messages">
+                <div class="bubble bot">
+                    안녕! 나는 이 이야기를 아주 잘 아는 척척박사야!<br>
+                    그래프를 보면서 궁금한 걸 물어봐!<br>
+                    <br>
+                    (예: "콩쥐는 어떻게 됐어?", "누가 도와줬어?")
+                </div>
+            </div>
+            <div id="input-area">
+                <input type="text" id="userInput" placeholder="질문을 입력하세요" onkeypress="if(event.key==='Enter') send()">
+                <button onclick="send()">질문하기</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 시각화 데이터 준비 ---
+        // suran1story.ttl 내용을 바탕으로 노드와 엣지를 생성합니다.
+
+        // 그래프 데이터 확인용 로그
+        console.log("Graph logic starting...");
+
+        const nodesArray = [
+            { id: 1, label: '콩쥐', group: 'good', title: '주인공 (착함)' },
+            { id: 2, label: '팥쥐', group: 'bad', title: '콩쥐를 괴롭힘' },
+            { id: 3, label: '계모', group: 'bad', title: '새어머니' },
+            { id: 4, label: '동물 친구들\n(두꺼비,참새,소)', group: 'helper', shape: 'box' },
+            { id: 5, label: '원님', group: 'helper', shape: 'ellipse' },
+            { id: 6, label: '잔치', group: 'event' },
+            { id: 7, label: '꽃신 분실', group: 'event' },
+            { id: 8, label: '행복한 결말\n(결혼)', group: 'end', shape: 'star', size: 50, color: '#FFD700' }
+        ];
+
+        const edgesArray = [
+            { from: 1, to: 3, label: '딸 (의붓)', arrows: 'from' },
+            { from: 2, to: 3, label: '딸 (친자식)', arrows: 'from' },
+            { from: 2, to: 1, label: '괴롭힘 👿', arrows: 'to', color: { color: 'red' }, dashes: true },
+            { from: 3, to: 1, label: '일 시킴', arrows: 'to', color: { color: 'red' } },
+            { from: 4, to: 1, label: '도와줌 💖', arrows: 'to', width: 3, color: { color: 'green' } },
+            { from: 1, to: 6, label: '가고싶다', arrows: 'to' },
+            { from: 6, to: 7, label: '사건 발생', arrows: 'to' },
+            { from: 7, to: 5, label: '발견', arrows: 'to' },
+            { from: 5, to: 1, label: '찾아줌', arrows: 'to' },
+            { from: 1, to: 8, label: '해피엔딩', arrows: 'to' }
+        ];
+
+        // vis.js 설정
+        const container = document.getElementById('mynetwork');
+
+        // 데이터셋 생성
+        const data = {
+            nodes: new vis.DataSet(nodesArray),
+            edges: new vis.DataSet(edgesArray)
+        };
+
+        const options = {
+            nodes: {
+                shape: 'dot',
+                size: 30,
+                font: { face: 'Jua', size: 18 },
+                borderWidth: 2,
+                shadow: true
+            },
+            edges: {
+                width: 2,
+                shadow: true,
+                font: { face: 'Jua', size: 12, align: 'middle' },
+                smooth: { type: 'dynamic' }
+            },
+            groups: {
+                good: { color: '#FFAB91' }, // 살구
+                bad: { color: '#CFD8DC' },  // 회색
+                helper: { color: '#81C784' }, // 초록
+                event: { color: '#FFF59D' }, // 노랑
+                end: { color: 'gold' }
+            },
+            physics: {
+                stabilization: false,
+                barnesHut: { gravitationalConstant: -4000 }
+            },
+            interaction: { hover: true }
+        };
+
+        // 그래프 그리기 시도
+        try {
+            if (typeof vis === 'undefined') {
+                throw new Error("Vis.js library not loaded");
+            }
+            const network = new vis.Network(container, data, options);
+            document.getElementById('loading-msg').style.display = 'none'; // 성공 시 로딩 메시지 숨김
+        } catch (e) {
+            console.error(e);
+            document.getElementById('loading-msg').innerHTML = "⚠️ 그래프 라이브러리를 불러오지 못했습니다.<br>인터넷 연결을 확인하고 새로고침 해주세요.";
+            document.getElementById('loading-msg').style.color = "red";
+        }
+
+
+        // --- 챗봇 로직 ---
+        function send() {
+            const input = document.getElementById('userInput');
+            const txt = input.value.trim();
+            if (!txt) return;
+
+            addMsg(txt, 'user');
+            input.value = '';
+
+            setTimeout(() => {
+                const ans = getAnswer(txt);
+                addMsg(ans, 'bot');
+            }, 500);
+        }
+
+        function addMsg(text, type) {
+            const list = document.getElementById('messages');
+            const div = document.createElement('div');
+            div.className = `bubble ${type}`;
+            div.innerHTML = text;
+            list.appendChild(div);
+            list.scrollTop = list.scrollHeight;
+        }
+
+        function getAnswer(q) {
+
+            // 질문 정규화 (소문자, 공백제거)
+            const cleanQ = q.toLowerCase().replace(/\s/g, "");
+
+            // 1. 유저 맞춤 질문: "콩쥐는 어떻게 됐을까?"
+            if (cleanQ.includes('콩쥐') && (cleanQ.includes('어떻게') || cleanQ.includes('결말') || cleanQ.includes('됐어'))) {
+                return "✨ <b>콩쥐는 어떻게 됐냐면요!</b><br>원님이 잃어버린 꽃신의 주인을 찾다가 콩쥐를 만나게 되었어요.<br>결국 콩쥐는 원님과 결혼해서 <b>오래오래 행복하게 살았답니다!</b> (해피엔딩) 🥰";
+            }
+
+            // 2. 유저 맞춤 질문 (이전 요청): "거북이가 승리한 이유"
+            if (cleanQ.includes('거북') && (cleanQ.includes('승리') || cleanQ.includes('이겼') || cleanQ.includes('이유'))) {
+                return "🐢 <b>거북이가 승리한 이유</b>는,<br>토끼가 자만해서 잠을 자는 동안에도 포기하지 않고 <b>끝까지 엉금엉금 기어갔기 때문</b>이에요!<br>노력하면 이룰 수 있다는 걸 보여줬죠!";
+            }
+
+            // 일반 질문들
+            if (cleanQ.includes('콩쥐')) return "콩쥐는 착하고 부지런한 주인공이에요. 👧";
+            if (cleanQ.includes('팥쥐')) return "팥쥐는 심술궂고 욕심이 많아요. 😈";
+            if (cleanQ.includes('계모') || cleanQ.includes('엄마')) return "계모는 힘든 일만 콩쥐에게 시켰어요. 나빠요! 😠";
+            if (cleanQ.includes('누가') && cleanQ.includes('도와')) return "두꺼비, 참새, 그리고 소가 콩쥐를 도와줬답니다! 🐸🐦🐮";
+            if (cleanQ.includes('안녕')) return "반가워요! 콩쥐 팥쥐 그래프를 보고 있나요? 😊";
+
+            return "음, 그건 잘 모르겠어요. 😅<br>그래프에 있는 인물들에 대해 물어봐 줄래요?";
+        }
+    </script>
+</body>
+
+</html>
